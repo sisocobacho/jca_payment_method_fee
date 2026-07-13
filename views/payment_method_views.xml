@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="payment_method_form_inherit_jca_fee_rules" model="ir.ui.view">
+        <field name="name">payment.method.form.jca.fee.rules</field>
+        <field name="model">payment.method</field>
+        <field name="inherit_id" ref="payment.payment_method_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Fee Rules" name="jca_fee_rules" groups="base.group_system">
+                    <field name="payment_fee_rule_ids" readonly="1">
+                        <list>
+                            <field name="name"/>
+                            <field name="fee_percent"/>
+                            <field name="website_id"/>
+                            <field name="company_id"/>
+                            <field name="active"/>
+                        </list>
+                    </field>
+                    <div class="mt-2">
+                        <button
+                            type="action"
+                            class="btn btn-link px-0"
+                            name="%(jca_payment_method_fee.action_jca_payment_method_fee_rule)d"
+                            string="Manage payment method fee rules"
+                        />
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <menuitem
+        id="menu_jca_payment_method_fee_rule"
+        name="Payment Method Fees"
+        parent="account_payment.payment_method_menu"
+        action="jca_payment_method_fee.action_jca_payment_method_fee_rule"
+        sequence="65"
+        groups="base.group_system"
+    />
+
+</odoo>
