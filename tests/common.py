@@ -16,7 +16,7 @@ class PaymentMethodFeeCommon(PaymentHttpCommon, WebsiteSaleCommon):
             'company_id': cls.cart.company_id.id,
             'website_id': cls.website.id,
             'payment_method_id': cls.payment_method.id,
-            'fee_percent': 10.0,
+            'fee_percent': 0.10,
             'fee_product_id': cls.fee_product.id,
         })
         cls.cart._set_delivery_method(cls.free_delivery)

@@ -54,7 +54,7 @@ class SaleOrder(models.Model):
             return 0.0, self.env['jca.payment.method.fee.rule']
         fee_lines = self._get_payment_fee_lines()
         base_amount = self.amount_total - sum(fee_lines.mapped('price_total'))
-        fee_amount = self.currency_id.round(base_amount * (rule.fee_percent / 100.0))
+        fee_amount = self.currency_id.round(base_amount * rule.fee_percent)
         return max(fee_amount, 0.0), rule
 
     def _prepare_payment_fee_line_vals(self, payment_method, fee_amount, rule):

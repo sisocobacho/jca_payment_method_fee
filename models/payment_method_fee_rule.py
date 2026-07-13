@@ -18,7 +18,7 @@ class PaymentMethodFeeRule(models.Model):
     )
     website_id = fields.Many2one('website', check_company=True)
     payment_method_id = fields.Many2one('payment.method', required=True, ondelete='cascade')
-    fee_percent = fields.Float(required=True, digits=(16, 4), help='Percentage applied to the order total including taxes.')
+    fee_percent = fields.Float(required=True, digits=(16, 4), help='Ratio applied to the order total including taxes (for example, 0.1 = 10%).')
     fee_product_id = fields.Many2one(
         'product.product',
         required=True,
@@ -98,8 +98,8 @@ class PaymentMethodFeeRule(models.Model):
     @api.constrains('fee_percent')
     def _check_fee_percent(self):
         for rule in self:
-            if rule.fee_percent < 0.0:
-                raise ValidationError(self.env._('The fee percentage must be greater than or equal to 0.'))
+            if rule.fee_percent < 0.0 or rule.fee_percent > 1.0:
+                raise ValidationError(self.env._('The fee percentage must be between 0% and 100%.'))
 
     @api.constrains('company_id', 'website_id', 'payment_method_id')
     def _check_unique_scope(self):

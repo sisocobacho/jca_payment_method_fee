@@ -26,7 +26,7 @@ class TestPaymentMethodFeeModel(PaymentMethodFeeCommon):
             'company_id': self.cart.company_id.id,
             'website_id': self.website.id,
             'payment_method_id': other_payment_method.id,
-            'fee_percent': 5.0,
+            'fee_percent': 0.05,
             'fee_product_id': self.fee_product.id,
         })
         self.assertEqual(rule.payment_method_id, other_payment_method)
@@ -41,7 +41,7 @@ class TestPaymentMethodFeeModel(PaymentMethodFeeCommon):
                 'company_id': self.cart.company_id.id,
                 'website_id': self.website.id,
                 'payment_method_id': self.payment_method.id,
-                'fee_percent': 12.0,
+                'fee_percent': 0.12,
                 'fee_product_id': self.fee_product.id,
             })
 
@@ -56,9 +56,21 @@ class TestPaymentMethodFeeModel(PaymentMethodFeeCommon):
                 'company_id': self.cart.company_id.id,
                 'website_id': self.website.id,
                 'payment_method_id': self.payment_method.id,
-                'fee_percent': 8.0,
+                'fee_percent': 0.08,
                 'fee_product_id': self.fee_product.id,
             })
+
+    def test_fee_percent_accepts_boundaries(self):
+        self.rule.fee_percent = 0.0
+        self.rule.fee_percent = 1.0
+        self.assertEqual(self.rule.fee_percent, 1.0)
+
+    def test_fee_percent_rejects_values_above_hundred(self):
+        with self.assertRaisesRegex(
+            ValidationError,
+            'The fee percentage must be between 0% and 100%.',
+        ):
+            self.rule.fee_percent = 1.0001
 
     def test_fee_is_computed_from_tax_included_order_total(self):
         self._set_order_lines_total(self.cart, 200.0)
@@ -67,7 +79,7 @@ class TestPaymentMethodFeeModel(PaymentMethodFeeCommon):
         fee_line = self.cart.order_line.filtered('is_payment_fee_line')
         self.assertTrue(fee_line)
         self.assertEqual(fee_line.product_id, self.fee_product)
-        expected_fee = self.cart.currency_id.round((self.cart.amount_total - fee_line.price_total) * 0.10)
+        expected_fee = self.cart.currency_id.round((self.cart.amount_total - fee_line.price_total) * self.rule.fee_percent)
         self.assertEqual(fee_line.price_unit, expected_fee)
 
     def test_fee_line_is_removed_when_no_rule_matches(self):
@@ -83,14 +95,23 @@ class TestPaymentMethodFeeModel(PaymentMethodFeeCommon):
         self._set_order_lines_total(self.cart, 100.0)
         self.cart._apply_payment_method_fee(self.payment_method)
         fee_line = self.cart.order_line.filtered('is_payment_fee_line')
-        expected_first_fee = self.cart.currency_id.round((self.cart.amount_total - fee_line.price_total) * 0.10)
+        expected_first_fee = self.cart.currency_id.round((self.cart.amount_total - fee_line.price_total) * self.rule.fee_percent)
         self.assertEqual(fee_line.price_unit, expected_first_fee)
 
         self._set_order_lines_total(self.cart, 250.0)
         self.cart._apply_payment_method_fee(self.payment_method)
         fee_line = self.cart.order_line.filtered('is_payment_fee_line')
-        expected_second_fee = self.cart.currency_id.round((self.cart.amount_total - fee_line.price_total) * 0.10)
+        expected_second_fee = self.cart.currency_id.round((self.cart.amount_total - fee_line.price_total) * self.rule.fee_percent)
         self.assertEqual(fee_line.price_unit, expected_second_fee)
+
+    def test_fee_is_computed_from_ratio_percentage(self):
+        self.rule.fee_percent = 0.025
+        self._set_order_lines_total(self.cart, 200.0)
+        self.cart._apply_payment_method_fee(self.payment_method)
+
+        fee_line = self.cart.order_line.filtered('is_payment_fee_line')
+        expected_fee = self.cart.currency_id.round((self.cart.amount_total - fee_line.price_total) * 0.025)
+        self.assertEqual(fee_line.price_unit, expected_fee)
 
     def test_cart_update_resets_selected_payment_method_and_fee(self):
         self._set_order_lines_total(self.cart, 120.0)
