@@ -91,3 +91,29 @@ class TestPaymentMethodFeeModel(PaymentMethodFeeCommon):
         fee_line = self.cart.order_line.filtered('is_payment_fee_line')
         expected_second_fee = self.cart.currency_id.round((self.cart.amount_total - fee_line.price_total) * 0.10)
         self.assertEqual(fee_line.price_unit, expected_second_fee)
+
+    def test_cart_update_resets_selected_payment_method_and_fee(self):
+        self._set_order_lines_total(self.cart, 120.0)
+        self.cart._apply_payment_method_fee(self.payment_method)
+        self.assertTrue(self.cart.selected_payment_method_id)
+        self.assertTrue(self.cart.order_line.filtered('is_payment_fee_line'))
+
+        self.cart._cart_add(product_id=self.product.id, quantity=1.0)
+
+        self.assertFalse(self.cart.selected_payment_method_id)
+        self.assertFalse(self.cart.order_line.filtered('is_payment_fee_line'))
+
+    def test_delivery_change_resets_selected_payment_method_and_fee(self):
+        self._set_order_lines_total(self.cart, 80.0)
+        self.cart._apply_payment_method_fee(self.payment_method)
+        self.assertTrue(self.cart.selected_payment_method_id)
+        self.assertTrue(self.cart.order_line.filtered('is_payment_fee_line'))
+
+        other_delivery = self._prepare_carrier(
+            self._prepare_carrier_product(name='Alternative carrier product'),
+            fixed_price=2.0,
+        )
+        self.cart._set_delivery_method(other_delivery)
+
+        self.assertFalse(self.cart.selected_payment_method_id)
+        self.assertFalse(self.cart.order_line.filtered('is_payment_fee_line'))

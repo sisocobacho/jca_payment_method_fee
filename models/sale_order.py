@@ -38,6 +38,12 @@ class SaleOrder(models.Model):
         for order in self:
             order.with_context(**{FEE_CONTEXT_KEY: True})._get_payment_fee_lines().unlink()
 
+    def _reset_payment_method_fee_selection(self):
+        for order in self:
+            if order.selected_payment_method_id:
+                order.selected_payment_method_id = False
+            order._remove_payment_fee_line()
+
     def _compute_payment_method_fee_amount(self, payment_method, rule=None):
         self.ensure_one()
         payment_method = payment_method.exists()
@@ -79,10 +85,19 @@ class SaleOrder(models.Model):
                     order._prepare_payment_fee_line_vals(payment_method, fee_amount, rule)
                 )
 
-    def _recompute_cart(self):
-        super()._recompute_cart()
+    def _set_delivery_method(self, delivery_method, rate=None):
+        previous_carriers = {order.id: order.carrier_id.id for order in self}
+        result = super()._set_delivery_method(delivery_method, rate=rate)
         if self.env.context.get(FEE_CONTEXT_KEY):
-            return
+            return result
         for order in self:
-            if order.selected_payment_method_id:
-                order._apply_payment_method_fee(order.selected_payment_method_id)
+            previous_carrier_id = previous_carriers.get(order.id)
+            if previous_carrier_id != order.carrier_id.id:
+                order._reset_payment_method_fee_selection()
+        return result
+
+    def _verify_cart_after_update(self):
+        result = super()._verify_cart_after_update()
+        if not self.env.context.get(FEE_CONTEXT_KEY):
+            self._reset_payment_method_fee_selection()
+        return result
