@@ -81,6 +81,7 @@ class TestPaymentMethodFeeModel(PaymentMethodFeeCommon):
         self.assertEqual(fee_line.product_id, self.fee_product)
         expected_fee = self.cart.currency_id.round((self.cart.amount_total - fee_line.price_total) * self.rule.fee_percent)
         self.assertEqual(fee_line.price_unit, expected_fee)
+        self.assertEqual(fee_line.payment_fee_percent_snapshot, self.rule.fee_percent)
 
     def test_fee_line_is_removed_when_no_rule_matches(self):
         self._set_order_lines_total(self.cart, 100.0)
@@ -112,6 +113,32 @@ class TestPaymentMethodFeeModel(PaymentMethodFeeCommon):
         fee_line = self.cart.order_line.filtered('is_payment_fee_line')
         expected_fee = self.cart.currency_id.round((self.cart.amount_total - fee_line.price_total) * 0.025)
         self.assertEqual(fee_line.price_unit, expected_fee)
+        self.assertEqual(fee_line.payment_fee_percent_snapshot, 0.025)
+
+    def test_fee_line_keeps_percent_snapshot_when_rule_changes(self):
+        self._set_order_lines_total(self.cart, 160.0)
+        self.cart._apply_payment_method_fee(self.payment_method)
+        fee_line = self.cart.order_line.filtered('is_payment_fee_line')
+        fee_line_id = fee_line.id
+        self.assertEqual(fee_line.payment_fee_percent_snapshot, 0.10)
+
+        self.rule.fee_percent = 0.30
+
+        self.env.invalidate_all()
+        updated_fee_line = self.env['sale.order.line'].browse(fee_line_id)
+        self.assertEqual(updated_fee_line.payment_fee_percent_snapshot, 0.10)
+
+    def test_fee_reselection_uses_latest_rule_percent_snapshot(self):
+        self._set_order_lines_total(self.cart, 160.0)
+        self.cart._apply_payment_method_fee(self.payment_method)
+        first_fee_line = self.cart.order_line.filtered('is_payment_fee_line')
+        self.assertEqual(first_fee_line.payment_fee_percent_snapshot, 0.10)
+
+        self.rule.fee_percent = 0.25
+        self.cart._apply_payment_method_fee(self.payment_method)
+
+        second_fee_line = self.cart.order_line.filtered('is_payment_fee_line')
+        self.assertEqual(second_fee_line.payment_fee_percent_snapshot, 0.25)
 
     def test_cart_update_resets_selected_payment_method_and_fee(self):
         self._set_order_lines_total(self.cart, 120.0)

@@ -71,6 +71,7 @@ class SaleOrder(models.Model):
             'price_unit': fee_amount,
             'tax_ids': [(6, 0, taxes.ids)],
             'is_payment_fee_line': True,
+            'payment_fee_percent_snapshot': rule.fee_percent,
             'sequence': sequence,
         }
 
