@@ -12,6 +12,7 @@
         'data/payment_method_fee_data.xml',
         'views/payment_method_fee_rule_views.xml',
         'views/payment_method_views.xml',
+        'views/sale_order_views.xml',
     ],
     'assets': {
         'web.assets_frontend': [

@@ -95,12 +95,12 @@ class TestPaymentMethodFeeModel(PaymentMethodFeeCommon):
         fee_line = self.cart.order_line.filtered('is_payment_fee_line')
         self.assertTrue(fee_line)
         product_default_description = fee_line.product_id.get_product_multiline_description_sale()
-        self.assertIn('Payment fee via', fee_line.name)
+        self.assertIn(self.payment_method.display_name, fee_line.name)
         self.assertIn('10.00%', fee_line.name)
 
         fee_line._compute_name()
 
-        self.assertIn('Payment fee via', fee_line.name)
+        self.assertIn(self.payment_method.display_name, fee_line.name)
         self.assertIn('10.00%', fee_line.name)
         self.assertNotEqual(fee_line.name, product_default_description)
 

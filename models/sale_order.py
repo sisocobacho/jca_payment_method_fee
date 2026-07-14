@@ -81,7 +81,7 @@ class SaleOrder(models.Model):
         percent_text = f"{fee_percent * 100.0:.2f}"
         if payment_method:
             return self.env._(
-                'Payment fee via %(method)s (%(percent)s%%)',
+                '%(method)s fee (%(percent)s%%)',
                 method=payment_method.display_name,
                 percent=percent_text,
             )

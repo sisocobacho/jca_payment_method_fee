@@ -10,6 +10,10 @@ class SaleOrderLine(models.Model):
         copy=False,
         help='Applied payment fee percentage ratio snapshot (for example, 0.1 = 10%).',
     )
+    payment_fee_description = fields.Char(
+        compute='_compute_payment_fee_description',
+        store=True,
+    )
 
     def _get_payment_fee_line_name(self):
         self.ensure_one()
@@ -31,6 +35,11 @@ class SaleOrderLine(models.Model):
         super(SaleOrderLine, self - fee_lines)._compute_name()
         for line in fee_lines:
             line.name = line._get_payment_fee_line_name()
+
+    @api.depends('is_payment_fee_line', 'name')
+    def _compute_payment_fee_description(self):
+        for line in self:
+            line.payment_fee_description = line.name if line.is_payment_fee_line else False
 
     def _get_line_header(self):
         self.ensure_one()
