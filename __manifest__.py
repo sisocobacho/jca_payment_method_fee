@@ -18,7 +18,6 @@
             'jca_payment_method_fee/static/src/interactions/payment_fee_checkout.js',
         ],
     },
-    'post_init_hook': 'post_init_hook',
     'installable': True,
     'application': False,
     'license': 'LGPL-3',

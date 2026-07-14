@@ -82,6 +82,68 @@ class TestPaymentMethodFeeModel(PaymentMethodFeeCommon):
         expected_fee = self.cart.currency_id.round((self.cart.amount_total - fee_line.price_total) * self.rule.fee_percent)
         self.assertEqual(fee_line.price_unit, expected_fee)
         self.assertEqual(fee_line.payment_fee_percent_snapshot, self.rule.fee_percent)
+        self.assertIn(self.payment_method.display_name, fee_line.name)
+        self.assertIn('10.00%', fee_line.name)
+        self.assertEqual(fee_line._get_line_header(), fee_line.name)
+        self.assertTrue(fee_line.display_name.startswith(f"{self.cart.name} - "))
+        self.assertIn(self.fee_product.name, fee_line.display_name)
+
+    def test_fee_line_name_stays_human_after_name_recompute(self):
+        self._set_order_lines_total(self.cart, 100.0)
+        self.cart._apply_payment_method_fee(self.payment_method)
+
+        fee_line = self.cart.order_line.filtered('is_payment_fee_line')
+        self.assertTrue(fee_line)
+        product_default_description = fee_line.product_id.get_product_multiline_description_sale()
+        self.assertIn('Payment fee via', fee_line.name)
+        self.assertIn('10.00%', fee_line.name)
+
+        fee_line._compute_name()
+
+        self.assertIn('Payment fee via', fee_line.name)
+        self.assertIn('10.00%', fee_line.name)
+        self.assertNotEqual(fee_line.name, product_default_description)
+
+    def test_fee_line_name_recompute_reflects_selected_payment_method_change(self):
+        self._set_order_lines_total(self.cart, 100.0)
+        self.cart._apply_payment_method_fee(self.payment_method)
+
+        fee_line = self.cart.order_line.filtered('is_payment_fee_line')
+        self.assertTrue(fee_line)
+
+        other_payment_method = self._get_alternative_payment_method()
+        self.assertTrue(other_payment_method)
+        self.cart.selected_payment_method_id = other_payment_method
+
+        fee_line._compute_name()
+
+        self.assertIn(other_payment_method.display_name, fee_line.name)
+        self.assertIn('10.00%', fee_line.name)
+
+    def test_fee_line_name_recompute_reflects_snapshot_percent_change(self):
+        self._set_order_lines_total(self.cart, 100.0)
+        self.cart._apply_payment_method_fee(self.payment_method)
+
+        fee_line = self.cart.order_line.filtered('is_payment_fee_line')
+        self.assertTrue(fee_line)
+
+        fee_line.payment_fee_percent_snapshot = 0.125
+        fee_line._compute_name()
+
+        self.assertIn('12.50%', fee_line.name)
+        self.assertIn(self.payment_method.display_name, fee_line.name)
+
+    def test_fee_line_name_recompute_uses_fallback_when_method_is_missing(self):
+        self._set_order_lines_total(self.cart, 100.0)
+        self.cart._apply_payment_method_fee(self.payment_method)
+
+        fee_line = self.cart.order_line.filtered('is_payment_fee_line')
+        self.assertTrue(fee_line)
+
+        self.cart.selected_payment_method_id = False
+        fee_line._compute_name()
+
+        self.assertEqual(fee_line.name, 'Payment fee (10.00%)')
 
     def test_fee_line_is_removed_when_no_rule_matches(self):
         self._set_order_lines_total(self.cart, 100.0)
@@ -139,6 +201,7 @@ class TestPaymentMethodFeeModel(PaymentMethodFeeCommon):
 
         second_fee_line = self.cart.order_line.filtered('is_payment_fee_line')
         self.assertEqual(second_fee_line.payment_fee_percent_snapshot, 0.25)
+        self.assertIn('25.00%', second_fee_line.name)
 
     def test_cart_update_resets_selected_payment_method_and_fee(self):
         self._set_order_lines_total(self.cart, 120.0)

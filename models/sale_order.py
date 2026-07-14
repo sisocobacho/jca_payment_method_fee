@@ -66,7 +66,7 @@ class SaleOrder(models.Model):
         return {
             'order_id': self.id,
             'product_id': rule.fee_product_id.id,
-            'name': self.env._('Payment fee (%s%%)', rule.fee_percent),
+            'name': self._get_payment_fee_line_name(payment_method, rule.fee_percent),
             'product_uom_qty': 1.0,
             'price_unit': fee_amount,
             'tax_ids': [(6, 0, taxes.ids)],
@@ -74,6 +74,18 @@ class SaleOrder(models.Model):
             'payment_fee_percent_snapshot': rule.fee_percent,
             'sequence': sequence,
         }
+
+    def _get_payment_fee_line_name(self, payment_method, fee_percent):
+        self.ensure_one()
+        payment_method = payment_method.exists()
+        percent_text = f"{fee_percent * 100.0:.2f}"
+        if payment_method:
+            return self.env._(
+                'Payment fee via %(method)s (%(percent)s%%)',
+                method=payment_method.display_name,
+                percent=percent_text,
+            )
+        return self.env._('Payment fee (%(percent)s%%)', percent=percent_text)
 
     def _apply_payment_method_fee(self, payment_method):
         for order in self:
