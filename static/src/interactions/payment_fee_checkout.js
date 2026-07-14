@@ -33,6 +33,49 @@ patch(PaymentForm.prototype, {
                 });
             }
         });
+        this._jcaUpdateCartSummaryLines(summaryValues);
+        this._jcaUpdateFeeInfoMessage(summaryValues);
+    },
+
+    _jcaUpdateCartSummaryLines(summaryValues) {
+        if (!summaryValues.cart_summary_html) {
+            return;
+        }
+        const html = summaryValues.cart_summary_html;
+        // Replace cart summary contents in both desktop card and mobile offcanvas.
+        const desktop = document.querySelector('div.o_total_card .card-body .d-none.d-lg-block');
+        if (desktop) {
+            // Preserve totals block (rendered by website_sale.total template) which is a sibling of
+            // the cart_summary_content block. Only replace the first div (cart summary content).
+            const firstDiv = desktop.querySelector(':scope > div');
+            if (firstDiv) {
+                firstDiv.outerHTML = html;
+            }
+        }
+        const offcanvasBody = document.querySelector('#o_cart_summary_offcanvas .offcanvas-body');
+        if (offcanvasBody) {
+            offcanvasBody.innerHTML = html;
+        }
+    },
+
+    _jcaUpdateFeeInfoMessage(summaryValues) {
+        const paymentContainer = document.querySelector('#payment_method');
+        if (!paymentContainer) {
+            return;
+        }
+        let alertEl = paymentContainer.querySelector('.o_jca_payment_fee_info');
+        const feeInfo = summaryValues.fee_info || {};
+        if (feeInfo.has_fee && feeInfo.message) {
+            if (!alertEl) {
+                alertEl = document.createElement('div');
+                alertEl.className = 'o_jca_payment_fee_info alert alert-info mt-2 mb-2';
+                alertEl.setAttribute('role', 'alert');
+                paymentContainer.prepend(alertEl);
+            }
+            alertEl.innerHTML = feeInfo.message;
+        } else if (alertEl) {
+            alertEl.remove();
+        }
     },
 
     async _jcaSyncPaymentMethodFee() {

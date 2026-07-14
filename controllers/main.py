@@ -15,7 +15,40 @@ class PaymentMethodFeeCheckout(delivery.Delivery):
 
         payment_method = request.env['payment.method'].sudo().browse(int(payment_method_id or 0)).exists()
         order_sudo._apply_payment_method_fee(payment_method)
-        return self._order_summary_values(order_sudo, **kwargs)
+        values = self._order_summary_values(order_sudo, **kwargs)
+        values['cart_summary_html'] = self._render_cart_summary_html(order_sudo)
+        values['fee_info'] = self._get_payment_fee_info(order_sudo, payment_method)
+        return values
+
+    def _render_cart_summary_html(self, order_sudo):
+        return request.env['ir.ui.view']._render_template(
+            'website_sale.cart_summary_content',
+            {'website_sale_order': order_sudo},
+        )
+
+    def _get_payment_fee_info(self, order_sudo, payment_method):
+        fee_line = order_sudo._get_payment_fee_lines()[:1]
+        if not fee_line or not payment_method:
+            return {'has_fee': False, 'message': ''}
+        Monetary = request.env['ir.qweb.field.monetary']
+        fee_amount_html = Monetary.value_to_html(
+            fee_line.price_total,
+            {'display_currency': order_sudo.currency_id},
+        )
+        percent_text = f"{(fee_line.payment_fee_percent_snapshot or 0.0) * 100.0:.2f}"
+        message = _(
+            'A %(percent)s%% fee (%(amount)s) applies for paying with %(method)s.',
+            percent=percent_text,
+            amount=fee_amount_html,
+            method=payment_method.display_name,
+        )
+        return {
+            'has_fee': True,
+            'message': message,
+            'percent_text': percent_text,
+            'amount_html': fee_amount_html,
+            'method_name': payment_method.display_name,
+        }
 
 
 class PaymentMethodFeePortal(website_sale_payment.PaymentPortal):
