@@ -46,3 +46,25 @@ class TestPaymentMethodFeePaymentMethodView(TransactionCase):
         fee_percent_field = fee_rules_list[0].xpath("./field[@name='fee_percent']")
         self.assertTrue(fee_percent_field)
         self.assertEqual(fee_percent_field[0].get('widget'), 'percentage')
+
+    def test_ecommerce_payment_methods_menu_contains_payment_method_fees_entry(self):
+        menu = self.env.ref('jca_payment_method_fee.menu_jca_payment_method_fee_rule_ecommerce')
+        parent_menu = self.env.ref('website_sale.menu_ecommerce_settings')
+        payment_methods_menu = self.env.ref('website_sale.menu_ecommerce_payment_methods')
+        action = self.env.ref('jca_payment_method_fee.action_jca_payment_method_fee_rule')
+
+        self.assertEqual(menu.parent_id, parent_menu)
+        self.assertEqual(menu.action, action)
+        self.assertIn(self.env.ref('base.group_system'), menu.group_ids)
+        self.assertGreater(menu.sequence, payment_methods_menu.sequence)
+
+    def test_invoicing_online_payments_contains_payment_method_fees_entry(self):
+        menu = self.env.ref('jca_payment_method_fee.menu_jca_payment_method_fee_rule')
+        parent_menu = self.env.ref('account.root_payment_menu')
+        payment_methods_menu = self.env.ref('account_payment.payment_method_menu')
+        action = self.env.ref('jca_payment_method_fee.action_jca_payment_method_fee_rule')
+
+        self.assertEqual(menu.parent_id, parent_menu)
+        self.assertEqual(menu.action, action)
+        self.assertIn(self.env.ref('base.group_system'), menu.group_ids)
+        self.assertGreater(menu.sequence, payment_methods_menu.sequence)

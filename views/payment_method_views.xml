@@ -34,9 +34,18 @@
     <menuitem
         id="menu_jca_payment_method_fee_rule"
         name="Payment Method Fees"
-        parent="account_payment.payment_method_menu"
+        parent="account.root_payment_menu"
         action="jca_payment_method_fee.action_jca_payment_method_fee_rule"
-        sequence="65"
+        sequence="25"
+        groups="base.group_system"
+    />
+
+    <menuitem
+        id="menu_jca_payment_method_fee_rule_ecommerce"
+        name="Payment Method Fees"
+        parent="website_sale.menu_ecommerce_settings"
+        action="jca_payment_method_fee.action_jca_payment_method_fee_rule"
+        sequence="25"
         groups="base.group_system"
     />
 
