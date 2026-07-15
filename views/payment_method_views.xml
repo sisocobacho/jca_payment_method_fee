@@ -8,10 +8,11 @@
         <field name="arch" type="xml">
             <xpath expr="//notebook" position="inside">
                 <page string="Fee Rules" name="jca_fee_rules" groups="base.group_system">
-                    <field name="payment_fee_rule_ids" readonly="1">
-                        <list>
+                    <field name="payment_fee_rule_ids">
+                        <list editable="bottom">
                             <field name="name"/>
-                            <field name="fee_percent"/>
+                            <field name="fee_percent" widget="percentage"/>
+                            <field name="fee_product_id"/>
                             <field name="website_id"/>
                             <field name="company_id"/>
                             <field name="active"/>
